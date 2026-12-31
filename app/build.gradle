@@ -7,8 +7,8 @@ android {
         applicationId 'com.dreamdock'
         minSdk 26
         targetSdk 34
-        versionCode 9
-        versionName '2.7'
+        versionCode 10
+        versionName '2.7.1'
     }
     buildFeatures { aidl true }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
