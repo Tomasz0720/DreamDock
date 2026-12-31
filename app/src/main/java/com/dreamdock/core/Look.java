@@ -13,8 +13,10 @@ public final class Look {
     private final Store store;
     int place, accent;
     float[] time = new float[PLACES.length];
-    float light, glass, curve, sounds, near, text;
-    boolean motion, widgets, beam, dimApps, spatial, desktop;
+    float light, glass, curve, sounds, near, text, screen, page;
+    /** Brightness of everything, and of web pages on top of that. */
+    static final float DIMMEST = .2f;
+    boolean motion, widgets, beam, dimApps, spatial, desktop, dark;
 
     Look(Store s) {
         store = s;
@@ -34,6 +36,9 @@ public final class Look {
         near = s.get("near", 1);
         text = s.get("text", 1.25f);
         desktop = s.get("desktop", 1) > .5f;
+        screen = M.clamp(s.get("screen", 1), DIMMEST, 1);
+        page = M.clamp(s.get("page", .85f), DIMMEST, 1);
+        dark = s.get("dark", 0) > .5f;
     }
 
     int accentColor() { return ACCENTS[accent]; }
@@ -41,7 +46,7 @@ public final class Look {
 
     void save() {
         store.set("place", place); store.set("light", light); store.set("glass", glass); store.set("curve", curve);
-        store.set("accent", accent); store.set("motion", motion ? 1 : 0); store.set("widgets", widgets ? 1 : 0); store.set("beam", beam ? 1 : 0); store.set("dimApps", dimApps ? 1 : 0); store.set("spatial", spatial ? 1 : 0); store.set("sounds", sounds); store.set("near", near); store.set("text", text); store.set("desktop", desktop ? 1 : 0);
+        store.set("accent", accent); store.set("motion", motion ? 1 : 0); store.set("widgets", widgets ? 1 : 0); store.set("beam", beam ? 1 : 0); store.set("dimApps", dimApps ? 1 : 0); store.set("spatial", spatial ? 1 : 0); store.set("sounds", sounds); store.set("near", near); store.set("text", text); store.set("desktop", desktop ? 1 : 0); store.set("screen", screen); store.set("page", page); store.set("dark", dark ? 1 : 0);
         for (int i = 0; i < time.length; i++) store.set("time" + i, time[i]);
     }
 

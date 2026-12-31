@@ -53,7 +53,7 @@ final class Glass {
 
     private static Shader picture(boolean ext) {
         return new Shader(Shader.BEND, (ext ? "#extension GL_OES_EGL_image_external : require\n" : "") + Shader.PREC + VARY + BOX +
-            "uniform vec2 uSize; uniform float uRadius; uniform float uAlpha; uniform vec4 uRect; uniform mat4 uTexM; uniform float uRim; uniform " + (ext ? "samplerExternalOES" : "sampler2D") + " uTex;\n" +
+            "uniform vec2 uSize; uniform float uRadius; uniform float uAlpha; uniform vec4 uRect; uniform mat4 uTexM; uniform float uRim; uniform float uLight; uniform " + (ext ? "samplerExternalOES" : "sampler2D") + " uTex;\n" +
             "vec3 at(vec2 p){ return texture2D(uTex,(uTexM*vec4(p.x,1.0-p.y,0.0,1.0)).xy).rgb; }\n" +
             "void main(){ " + EDGE +
             " float d=box(vAt,uSize*0.5,uRadius); float a=1.0-smoothstep(-px,px*0.3,d);\n" +
@@ -62,7 +62,7 @@ final class Glass {
             // Four samples per screen pixel: small text would otherwise lose parts of its letters.
             " vec2 o=vec2(px)/uSize*uRect.zw; vec4 a1=vec4(0.125,0.375,-0.375,0.125)*o.xyxy;\n" +
             " vec3 c=0.25*(at(p+a1.xy)+at(p-a1.xy)+at(p+a1.zw)+at(p-a1.zw));\n" +
-            " float n=0.5+0.5*dot(normalize(vAt/uSize+vec2(0.0001)),vec2(-0.50,0.86)); c+=uRim*smoothstep(-px*1.6-0.0012,-px*0.6,d)*(0.05+0.25*n*n*n);\n" +
+            " c*=uLight; float n=0.5+0.5*dot(normalize(vAt/uSize+vec2(0.0001)),vec2(-0.50,0.86)); c+=uRim*smoothstep(-px*1.6-0.0012,-px*0.6,d)*(0.05+0.25*n*n*n);\n" +
             " gl_FragColor=vec4(c,1.0)*a*uAlpha; }");
     }
 
@@ -123,13 +123,14 @@ final class Glass {
         strip.draw();
     }
 
-    void picture(Node n, Content c, float[] rect, float[] vp, boolean rim) {
+    void picture(Node n, Content c, float[] rect, float[] vp, boolean rim, float light) {
         Shader s = c.external() ? liveExternal : live;
         common(s, n, vp, 0);
         GLES20.glUniform1i(s.at("uTex"), 0);
         GLES20.glUniform4fv(s.at("uRect"), 1, rect, 0);
         GLES20.glUniformMatrix4fv(s.at("uTexM"), 1, false, c.matrix(), 0);
         s.set("uRim", rim ? 1 : 0);
+        s.set("uLight", light);
         int target = c.external() ? 0x8D65 : GLES20.GL_TEXTURE_2D;
         GLES20.glBindTexture(target, c.texture());
         strip.draw();

@@ -59,16 +59,29 @@ final class MovieContent extends SurfaceContent implements Content.Movie {
     }
 
     private EarShade shade;                      // main thread
-    private float lastL = -1, lastR = -1;        // GL thread
+    private float lastL = -1, lastR = -1, cutL, cutR;        // GL thread
+    private long lastHear;
+    private volatile boolean muted;
+
+    @Override public boolean canMute() { return true; }
+    @Override public boolean muted() { return muted; }
+    @Override public void mute(boolean on) { muted = on; lastL = -1; }
 
     @Override public void hear(float azimuth, boolean spatial) {
         final float[] e = Spatial.ears(spatial ? azimuth : 0);
-        if (Math.abs(e[0] - lastL) + Math.abs(e[1] - lastR) < .012f) return;
+        if (muted) e[0] = e[1] = 0;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (lastL >= 0 && now - lastHear < 60 || Math.abs(e[0] - lastL) + Math.abs(e[1] - lastR) < .02f && Math.abs(e[2] - cutL) + Math.abs(e[3] - cutR) < 1) return;
+        lastHear = now;
         lastL = e[0]; lastR = e[1];
+        // The treble filter clicks when it jumps, so it moves in small steps and only when that can be heard.
+        final boolean filter = Math.abs(e[2] - cutL) + Math.abs(e[3] - cutR) >= 1;
+        if (filter) { cutL += Math.max(-1, Math.min(1, e[2] - cutL)); cutR += Math.max(-1, Math.min(1, e[3] - cutR)); }
+        final float a = cutL, b = cutR;
         main.post(new Runnable() { @Override public void run() {
             if (player == null) return;
             player.setVolume(e[0], e[1]);
-            if (shade != null) try { shade.set(e[2], e[3]); } catch (RuntimeException ignored) { }
+            if (shade != null && filter) try { shade.set(a, b); } catch (RuntimeException ignored) { }
         } });
     }
 

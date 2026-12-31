@@ -7,13 +7,14 @@
 | Control | Does |
 |---|---|
 | Click the touchpad | Choose, or tap inside a window |
+| Hold on text or in a text box | Cut, copy, paste or select all |
 | Slide on the touchpad | Scroll, turn pages, or skip 10 seconds in a video |
 | App | Back; right click on a computer |
 | Home | Home screen |
 | Home twice | See and close open apps |
 | Hold Home | Centre the controller |
 | Hold App + Home | Bring everything to where you look |
-| Volume buttons | Volume |
+| Volume buttons | Volume, with a brightness slider below it |
 | App + Volume down | Take a picture |
 | App + Volume up | Start or stop a video |
 
@@ -22,11 +23,22 @@
 | Action | How |
 |---|---|
 | Move | Drag the bar under the window |
-| Bring closer or push away | Slide on the touchpad while dragging the bar |
+| Bring closer or push away | Point at the bar and slide a finger up or down without clicking, or drag the arrows button up or down |
+| Mute one window | Click its speaker button (websites and videos) |
 | Resize | Drag an edge or corner |
 | Close | Click the X under the window |
 
 Without Shizuku, phone apps that also have a website open as that website.
+
+## Browser tabs
+
+The plus opens a tab, up to eight in a window. The clock shows tabs you closed and pages you visited, including tabs that were open when VR last ended. The list stays on the phone, and **Clear** empties it.
+
+## Keyboard
+
+- Drag the bar at the bottom to move it. Slide a finger while pointing at the bar to change its distance. **Settings > Layout > Line up windows** puts it back.
+- Shift works for one letter. Press it twice to keep capitals on, and once more to turn them off.
+- The microphone key types what you say. Allow **Voice typing** in DreamDock on your phone first.
 
 ## Xbox controller
 

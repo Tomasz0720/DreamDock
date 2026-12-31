@@ -38,6 +38,15 @@ public interface Content {
     void close();
     /** Where the window is, in radians to the right of where the viewer looks. */
     default void hear(float azimuth, boolean spatial) { }
+    /** Whether this window can be silenced by itself. */
+    default boolean canMute() { return false; }
+    default boolean muted() { return false; }
+    default void mute(boolean on) { }
+
+    int CUT = 0, COPY = 1, PASTE = 2, ALL = 3;
+    /** Text is selected, or a text field was held, so {@link #edit} is useful. */
+    default boolean selecting() { return false; }
+    default void edit(int what) { }
 
     interface Web extends Content {
         String url();
@@ -49,6 +58,15 @@ public interface Content {
         /** Asks sites for their computer layout instead of the one for phones and tablets. */
         void desktop(boolean on);
         boolean isDesktop();
+        /** Turns light pages dark where the phone can. */
+        void dark(boolean on);
+        /** Open tabs as {title, address}, and which one is in front. */
+        String[][] tabs();
+        int tab();
+        /** False when there are too many already. */
+        boolean newTab(String address);
+        void selectTab(int i);
+        void closeTab(int i);
     }
 
     interface Movie extends Content {

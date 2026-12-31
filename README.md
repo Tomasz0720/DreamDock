@@ -14,7 +14,7 @@
 ### Description
 DreamDock brings the Google Daydream View back to life. Put your phone in the headset and it opens a modern VR home, controlled with the original Daydream controller. It doesn't need Google's discontinued Daydream app.
 
-- **Floating windows:** browse the web, watch videos (including 360° and 3D) and control your computer over VNC. Move and resize windows, and see everything open at once.
+- **Floating windows:** browse the web in tabs, watch videos (including 360° and 3D) and control your computer over VNC. Move and resize windows, and see everything open at once.
 - **Places:** a lake, dunes, northern lights, orbit, a studio or your own 360° photo, most with an adjustable time of day.
 - **Controllers:** the Daydream controller with calibration, or an Xbox controller over Bluetooth.
 - **Pictures and video:** capture what you see in VR, as one flat view or both eyes.
@@ -47,6 +47,7 @@ DreamDock has been tried on a Pixel 11 Pro with Android 17. Reports from other p
 **Optional setup** in DreamDock on your phone:
 - **Start by itself** opens VR from any screen when the phone goes into the headset. If Google VR Services is installed, DreamDock helps you turn it off first.
 - **Music and notifications** and **Videos and photos** show these in VR.
+- **Voice typing** lets you dictate on the VR keyboard. Your phone's speech service may use the internet.
 - **Add a computer** connects to a computer with screen sharing (VNC) turned on. VNC isn't encrypted, so use it only on networks you trust.
 - **Phone apps** sets up Shizuku. It needs Android's developer options, and some banking apps won't open while those are on.
 

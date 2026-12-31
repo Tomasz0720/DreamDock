@@ -412,6 +412,16 @@ public final class Vnc implements Content {
         for (int i = 0; i < s.length(); ) { int c = s.codePointAt(i); i += Character.charCount(c); tap(c < 256 ? c : 0x01000000 | c); }
     }
 
+    /** The computer's own clipboard, through its usual shortcuts. */
+    @Override public void edit(int what) {
+        if (!live) return;
+        final int sym = "xcva".charAt(what);
+        outbox.add(new Send() { @Override public void to(DataOutputStream o) throws IOException {
+            int[] keys = {0xffe3, sym, sym, 0xffe3}, down = {1, 1, 0, 0};
+            for (int i = 0; i < 4; i++) { o.writeByte(4); o.writeByte(down[i]); o.writeShort(0); o.writeInt(keys[i]); }
+        } });
+    }
+
     @Override public void key(int k) {
         int[] sym = {0, 0xff08, 0xff0d, 0xff09, 0xff1b, 0xff51, 0xff53, 0xff52, 0xff54};
         if (k > 0 && k < sym.length) tap(sym[k]);

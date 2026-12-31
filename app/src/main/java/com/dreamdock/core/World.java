@@ -7,7 +7,7 @@ import java.util.Random;
 
 /** Everything seen in VR: surroundings, home screen, dock, windows and the lantern game. GL thread only. */
 public final class World {
-    static final String VERSION = "2.7.1";
+    static final String VERSION = "2.8";
     private static final int MAX_WINDOWS = 5;
     private static final float GAME_SECONDS = 60;
     private static final float[] WHITE = {1, 1, 1, 1}, FULL = {0, 0, 1, 1};
@@ -26,6 +26,9 @@ public final class World {
     private Panel countCard;
     private static final float COUNT = 5, CLEAR = .5f;   // seconds counted, then time for the number to go away
     private int shotReady;
+    private Panel editBar;                       // cut, copy and paste next to the held text
+    private boolean editPlaced, listened;
+    private String heardSoFar = "", openTabs = "";
     private boolean overview;                    // all open windows side by side, to pick or close
     private Panel overviewBar;
     private int openCount = -1;
@@ -121,15 +124,34 @@ public final class World {
         dots = new Dots(); dots.place(0, -15.5f, 2.05f);
         note = new Panel(900, 84, .78f) { @Override void paint(Paint2D p) { p.text(noteText, w/2f, 55, 31, TEXT, true, Paint2D.CENTER, w-70); } };
         note.radius = .036f; note.place(0, -20.5f, 1.8f); note.shown = note.goal = 0;
-        volumeBar = new Panel(760, 104, .98f) {
+        volumeBar = new Panel(760, 192, .98f) {
             @Override void paint(Paint2D p) {
-                Glyph.draw(p, Glyph.SOUND, 66, 52, 26, TEXT);
-                slider(p, 1, 122, 30, 500, host.volume(), look.accentColor());
-                p.text(Math.round(host.volume()*100) + "%", w-44, 63, 31, TEXT, true, Paint2D.RIGHT, 100);
+                row(p, 1, 56, Glyph.SOUND, host.volume());
+                row(p, 2, 138, Glyph.SUN, (look.screen - Look.DIMMEST)/(1 - Look.DIMMEST));
             }
-            @Override void drag(int id, float at) { host.setVolume(at); dirty(); }
+            private void row(Paint2D p, int id, float y, int glyph, float at) {
+                Glyph.draw(p, glyph, 66, y, 26, TEXT);
+                slider(p, id, 122, y-22, 500, at, look.accentColor());
+                p.text(Math.round((id == 2 ? look.screen : at)*100) + "%", w-44, y+11, 31, TEXT, true, Paint2D.RIGHT, 100);
+            }
+            @Override void drag(int id, float at) {
+                if (id == 1) host.setVolume(at); else { look.screen = Look.DIMMEST + (1 - Look.DIMMEST)*at; changedLook(); }
+                dirty();
+            }
         };
-        volumeBar.radius = .067f; volumeBar.place(0, -20.3f, 1.77f); volumeBar.shown = volumeBar.goal = 0;
+        volumeBar.radius = .067f; volumeBar.place(0, -18.7f, 1.77f); volumeBar.shown = volumeBar.goal = 0;
+        editBar = new Panel(620, 92, .56f) {
+            @Override void paint(Paint2D p) {
+                String[] n = {"Cut", "Copy", "Paste", "All"};
+                for (int i = 0; i < 4; i++) button(p, 1+i, 12 + i*150, 11, 146, 70, n[i], FILL2);
+            }
+            @Override void click(int id) { edit(id-1); }
+        };
+        editBar.radius = .041f; editBar.shown = editBar.goal = 0;
+        // Tabs that were open when VR ended can be found again among the closed ones.
+        remember("closed", host.pages("open"), 20);
+        host.setPages("open", new ArrayList<String[]>());
+        openTabs = "";
         calibCard = new Panel(1000, 200, 1.05f) {
             @Override void paint(Paint2D p) {
                 p.text(ASK[Math.max(0, Math.min(2, calib))], w/2f, 84, 36, TEXT, true, Paint2D.CENTER, w-60);
@@ -221,6 +243,9 @@ public final class World {
                 play(Host.POP);
             }
         }
+        String said = host.heard();
+        if (said != null) type(edit == null ? said + " " : said);
+        if (host.listening() != listened || !host.hearing().equals(heardSoFar)) { listened = host.listening(); heardSoFar = host.hearing(); keys.dirty(); tick = 0; }
         if (volumeFor > 0) volumeFor = over == volumeBar || held == volumeBar ? 2 : volumeFor - dt;
 
         Paint2D p = host.takePhoto();
@@ -425,9 +450,10 @@ public final class World {
             if (w.content != null) w.handle.dirty();
         }
         alone = pointer.connected ? 0 : alone + .5f;
-        String say = flashFor > 0 ? flash : pointer.guessing && connectedFor > 0 && connectedFor < 9 && calib < 0 ? "Aim the remote ahead and hold its Home button" : pointer.connected || alone > 14 ? "" : !host.inHeadset() ? "Look at something and tap the screen" : host.controllerStatus();
+        String say = flashFor > 0 ? flash : listened ? (heardSoFar.isEmpty() ? "Listening…" : heardSoFar) : pointer.guessing && connectedFor > 0 && connectedFor < 9 && calib < 0 ? "Aim the remote ahead and hold its Home button" : pointer.connected || alone > 14 ? "" : !host.inHeadset() ? "Look at something and tap the screen" : host.controllerStatus();
         if (!say.isEmpty() && !say.equals(noteText)) { noteText = say; note.dirty(); }
-        note.goal = say.isEmpty() || keysUp ? 0 : 1;
+        note.goal = say.isEmpty() || keysUp && flashFor <= 0 && !listened ? 0 : 1;
+        saveTabs();
     }
 
     private boolean wasRecording;
@@ -474,6 +500,7 @@ public final class World {
             if (w.bar != null) w.bar.goal = bars;
             if (w.cover != null) {
                 String m = w.content.message();
+                if (w.recents != null) { w.recents.goal = w.recents.goal > .5f && w.body.goal > .5f && !overview ? 1 : 0; w.recents.animate(dt); }
                 w.cover.goal = m == null || w.body.goal < .5f || overview ? 0 : 1;
                 ((Cover) w.cover).set(m);
             }
@@ -499,16 +526,20 @@ public final class World {
         overviewBar.pitch = rows == 1 ? 15.5f : 24.5f;
         lessonCard.goal = lesson >= 0 ? 1 : 0;
         labels.goal = lesson >= 0 && lesson < LESSONS.length-1 ? 1 : 0;
+        boolean picking = focus != null && focus.content != null && focus.kind == Win.WEB && focus.content.selecting() && held == null && !home && !game && !overview && !focus.closing;
+        if (picking && !editPlaced) placeEditBar();
+        editPlaced = picking || editPlaced && held == editBar;
+        editBar.goal = editPlaced ? 1 : 0;
         captureBar.goal = captureFor > 0 && calib < 0 ? 1 : 0;
         volumeBar.goal = volumeFor > 0 && captureFor <= 0 && calib < 0 ? 1 : 0;
         if (volumeFor > 0 || captureFor > 0 || shotIn >= 0) note.goal = 0;
         tiltNow += (tilt - tiltNow)*Math.min(1, dt*10);
         Node.base = M.q(1, 0, 0, (float) Math.toRadians(tiltNow));
         float k = look.near;
-        dock.slide(k, -33, -21); keys.slide(k, -38, -28); today.slide(k, -90, 90); dots.slide(k, -90, 90);
-        note.slide(k, -26.5f, -13.5f); volumeBar.slide(k, -26.3f, -13.3f); captureBar.slide(k, -26.3f, -13.3f);
+        dock.slide(k, -33, -21); placeKeys(k); today.slide(k, -90, 90); dots.slide(k, -90, 90);
+        note.slide(k, -26.5f, -13.5f); volumeBar.slide(k, -24.7f, -11.7f); captureBar.slide(k, -26.3f, -13.3f);
         for (Tile t : tiles) t.slide(k, -90, 90);
-        Panel[] fixed = {dock, today, dots, keys, note, hud, results, calibCard, volumeBar, captureBar, countCard, overviewBar, lessonCard, labels};
+        Panel[] fixed = {dock, today, dots, keys, note, hud, results, calibCard, volumeBar, captureBar, countCard, overviewBar, lessonCard, labels, editBar};
         for (Panel p : fixed) if (p != null) { p.lift = -.10f*(1 - p.shown); p.update(); p.animate(dt); }
         for (Tile t : tiles) t.move(dt);
         boolean dim = look.dimApps && !home && !game && !overview && focus != null && !focus.closing && !focus.key.equals("places") && !focus.key.equals("settings");
@@ -525,7 +556,7 @@ public final class World {
         List<Node> l = new ArrayList<>();
         if (home || !anyShown()) { addWindows(l); l.add(today); l.add(dots); l.addAll(tiles); }
         else { l.add(today); l.add(dots); l.addAll(tiles); addWindows(l); }
-        l.add(note); l.add(dock); l.add(keys); l.add(volumeBar); l.add(captureBar); l.add(calibCard); l.add(countCard); l.add(overviewBar); l.add(labels); l.add(lessonCard);
+        l.add(editBar); l.add(note); l.add(dock); l.add(keys); l.add(volumeBar); l.add(captureBar); l.add(calibCard); l.add(countCard); l.add(overviewBar); l.add(labels); l.add(lessonCard);
         if (hud != null) l.add(hud);
         if (results != null) l.add(results);
         return l;
@@ -535,6 +566,7 @@ public final class World {
         for (Win w : windows) {                  // the focused window is kept last
             l.add(w.body);
             if (w.cover != null) l.add(w.cover);
+            if (w.recents != null) l.add(w.recents);
             if (w.card != null) l.add(w.card);
             if (w.bar != null) l.add(w.bar);
             if (w.handle != null) l.add(w.handle);
@@ -589,6 +621,9 @@ public final class World {
         reach = t > 0 ? t : 3.2f;
     }
 
+    private boolean slidKeys;
+    private Win slidOn;                          // its distance is being changed without holding the button
+
     private boolean isBody(Node n) { Win w = windowOf(n); return w != null && w.body == n; }
 
     private void press(float dt) {
@@ -599,7 +634,7 @@ public final class World {
             if (autoUp) { autoUp = false; release(); }
             Panel.Spot s = over instanceof Panel ? ((Panel) over).spot() : null;
             // Moving and resizing by looking would only happen by accident.
-            if (over instanceof Handle && s != null && s.id != 1 && s.id != 5) s = null;
+            if (over instanceof Handle && s != null && s.id != 1 && s.id != 5 && s.id != 6) s = null;
             Object key = !host.inHeadset() ? null : target != null ? target : s != null ? System.identityHashCode(over) + ":" + s.id : null;
             if (key == null || !key.equals(dwellKey)) dwell = 0;
             else if (dwell >= 0) { dwell += dt/(target != null ? .35f : 1.4f); if (dwell >= 1) { dwell = -1; down = true; autoUp = true; } }
@@ -617,14 +652,25 @@ public final class World {
         else if (held != null) release();
         else if (over != null && !gripping()) hover();
 
+        // The bar moves out from under the beam as its distance changes, so it stays the target until the finger lifts.
+        if (slidOn != null && (!pointer.touching || down || slidOn.closing)) { if (!slidOn.closing) { clearDock(slidOn); remember(slidOn); } slidOn = null; }
+        if (!pointer.touching || down) slidKeys = false;
+        if (slidOn != null && held == null) { setDistance(slidOn, slidOn.body.dist*(1 - pointer.slideY*1.1f)); return; }
+        if (slidKeys && held == null) { moveKeys(keys.yaw, keys.pitch, keys.dist*(1 - pointer.slideY*1.1f)); return; }
         if (pointer.connected && held == null && !pointer.held && !gripping()) {
             Win w = windowOf(over);
             if (overview) { if (w != null && pointer.swipeY < 0) close(w); return; }
             if (w != null && over == w.body && w.content != null && w.kind != Win.MOVIE) {
                 if (Math.abs(pointer.slideX) + Math.abs(pointer.slideY) > .002f)
                     w.content.scroll(over.hitU, over.hitV, -pointer.slideX*.9f, -pointer.slideY*.9f);
+            } else if (w != null && over == w.handle && w.handle.spot() != null && w.handle.spot().id == 4 && !w.theatre && Math.abs(pointer.slideY) > .002f) {
+                w.settle();
+                slidOn = w;
+            } else if (over == keys && keys.spot() != null && keys.spot().id == Keyboard.MOVE && Math.abs(pointer.slideY) > .002f) {
+                slidKeys = true;
             } else if (pointer.swipeX != 0) {
                 if (home) turnHome(-(int) pointer.swipeX);
+                else if (over instanceof Apps.Live) ((Apps.Live) over).swipe(-(int) pointer.swipeX);
                 else if (w != null && w.panel instanceof Apps.Live) ((Apps.Live) w.panel).swipe(-(int) pointer.swipeX);
                 else { Win m = w != null && w.kind == Win.MOVIE ? w : around(); if (m != null) skip(m, (int) (10000*pointer.swipeX)); }
             }
@@ -632,7 +678,7 @@ public final class World {
     }
 
     Win windowOf(Node n) {
-        if (n != null) for (Win w : windows) if (n == w.body || n == w.bar || n == w.handle || n == w.cover || n == w.card) return w;
+        if (n != null) for (Win w : windows) if (n == w.body || n == w.bar || n == w.handle || n == w.cover || n == w.card || n == w.recents) return w;
         return null;
     }
 
@@ -667,6 +713,7 @@ public final class World {
             p.press = 1;
             play(Host.TICK);
             if (w != null && p == w.handle) { startMove(w); return; }
+            if (p == keys && heldSpot.id == Keyboard.MOVE) { float[] g = onSphere(keys.dist); grabYaw = keys.yaw - g[0]; grabPitch = keys.pitch - g[1]; return; }
             if (heldSpot.drag) { drag(0); return; }
             p.click(heldSpot.id);
         } else if (w != null) {
@@ -680,7 +727,12 @@ public final class World {
         if (heldX != 0 || heldY != 0) { resize(w); return; }
         if (held instanceof Panel && heldSpot != null) {
             Panel p = (Panel) held;
-            if (w != null && p == w.handle) { move(w); return; }
+            if (w != null && p == w.handle) { if (heldSpot.id == 7) { pull(w); return; } move(w); return; }
+            if (p == keys && heldSpot.id == Keyboard.MOVE) {
+                float[] a = onSphere(keys.dist);
+                moveKeys(a[0] + grabYaw, a[1] + grabPitch, pointer.touching ? keys.dist*(1 - pointer.slideY*.9f) : keys.dist);
+                return;
+            }
             p.hit(rayO, rayD);                     // sets hitU even when the pointer slides off the end
             if (heldSpot.drag) p.drag(heldSpot.id, M.clamp((p.hitU*p.w - heldSpot.x - 32)/(heldSpot.w - 64), 0, 1));
         } else if (w != null && w.content != null && w.kind != Win.MOVIE) {
@@ -694,6 +746,7 @@ public final class World {
         if (heldX != 0 || heldY != 0) { applySize(w); remember(w); }
         else if (w != null && held == w.body && w.content != null && w.kind != Win.MOVIE) w.content.pointer(Content.UP, M.clamp(held.hitU, 0, 1), M.clamp(held.hitV, 0, 1));
         if (w != null && held == w.handle && heldSpot != null) {
+            if (heldSpot.id == 7) clearDock(w);
             remember(w);
         }
         held = null; heldSpot = null;
@@ -721,7 +774,9 @@ public final class World {
         if (heldSpot.id == 1) { close(w); held = null; return; }
         if (heldSpot.id == 5) { showKeys(true); held = null; return; }
         if (heldSpot.id == 3) { reshape(w); held = null; return; }
+        if (heldSpot.id == 6) { w.content.mute(!w.content.muted()); ((Handle) w.handle).repaint(); say(w.content.muted() ? "This window is muted" : "Sound is back on"); held = null; return; }
         float[] a = onSphere(w.body.dist);
+        if (heldSpot.id == 7) { if (w.theatre) { held = null; return; } grabY = a[1]; grabW = w.body.dist; return; }
         grabYaw = w.body.yaw - a[0]; grabPitch = w.body.pitch - a[1];
         if (heldSpot.id == 2) { heldX = 1; heldY = -1; startResize(w); }
     }
@@ -753,11 +808,53 @@ public final class World {
         w.body.yaw = w.yawGoal = a[0] + grabYaw;
         w.body.pitch = M.clamp(a[1] + grabPitch, -35, 60);
         if (pointer.touching && pointer.slideY != 0) {  // slide on the touchpad to push or pull
-            float d = M.clamp(w.body.dist*(1 - pointer.slideY*.9f), 1, 6);
-            w.body.width *= d/w.body.dist; w.body.height *= d/w.body.dist;
-            w.body.dist = d;
+            setDistance(w, w.body.dist*(1 - pointer.slideY*.9f));
         }
     }
+
+    private static final float NEAREST = .8f, FURTHEST = 6;
+    /** The window keeps its real size, so it looks bigger up close and smaller far away. */
+    private static void setDistance(Win w, float d) { w.body.dist = M.clamp(d, NEAREST, FURTHEST); }
+    /** Pointing up pushes the window away, pointing down brings it closer. */
+    private void pull(Win w) { setDistance(w, grabW*(float) Math.exp((onSphere(2)[1] - grabY)*.05f)); }
+
+    // ------------------------------------------------------------ keyboard and text
+
+    private void placeKeys(float k) {
+        float d = look.get("keys.d", 0);
+        if (d > 0) { keys.dist = d; keys.yaw = look.get("keys.y", 0); keys.pitch = look.get("keys.p", -34); }
+        else keys.slide(k, -38, -28);
+    }
+    private void moveKeys(float yaw, float pitch, float dist) {
+        look.set("keys.y", yaw); look.set("keys.p", M.clamp(pitch, -60, 50)); look.set("keys.d", M.clamp(dist, .7f, 3));
+    }
+    /** Back below the windows. */
+    void keysHome() { look.set("keys.d", 0); }
+
+    /** Just above the spot that was held. */
+    private void placeEditBar() {
+        float[] at = M.rotate(M.qconj(Node.base), rayO[0]+rayD[0]*reach, rayO[1]+rayD[1]*reach, rayO[2]+rayD[2]*reach);
+        float d = Math.max(.7f, (float) Math.sqrt(at[0]*at[0]+at[1]*at[1]+at[2]*at[2]) - .06f);
+        editBar.dist = d;
+        editBar.width = .36f*d; editBar.height = editBar.width*editBar.h/editBar.w;
+        editBar.yaw = (float) Math.toDegrees(Math.atan2(at[0], -at[2]));
+        editBar.pitch = (float) Math.toDegrees(Math.atan2(at[1], Math.hypot(at[0], at[2]))) + 5.2f;
+    }
+
+    void edit(int what) {
+        if (focus == null || focus.content == null) return;
+        focus.content.edit(what);
+        if (what == Content.COPY) say("Copied"); else if (what == Content.CUT) say("Cut");
+    }
+
+    void paste() {
+        if (edit == null) { edit(Content.PASTE); return; }
+        String c = host.clipboard().trim().replaceAll("\\s+", " ");
+        if (c.isEmpty()) say("Nothing has been copied yet"); else type(c);
+    }
+
+    float brightness() { return look.screen; }
+
 
     private static final float WEB_PX = 640;       // pixels per metre at 2 m
     /** Largest page layout; the browser's display always has this size. */
@@ -848,9 +945,9 @@ public final class World {
         for (Win w : windows) if (!w.closing) n++;
         if (n >= MAX_WINDOWS && !practice) for (Win w : windows) if (!w.closing) { close(w); break; }
         Win w = new Win(kind, key, c, p);
-        w.body.dist = M.clamp(look.get(key + ".d", dist), 1, 6);
-        w.body.width = M.clamp(look.get(key + ".w", width/dist), .2f, 2)*w.body.dist;
-        w.body.height = p != null ? w.body.width*p.h/p.w : M.clamp(look.get(key + ".h", height/dist), .15f, 1.4f)*w.body.dist;
+        w.body.dist = M.clamp(look.get(key + ".d", dist), NEAREST, FURTHEST);
+        w.body.width = M.clamp(look.get(key + ".w", width/dist), .2f, 3)*w.body.dist;
+        w.body.height = p != null ? w.body.width*p.h/p.w : M.clamp(look.get(key + ".h", height/dist), .15f, 2)*w.body.dist;
         w.body.pitch = look.get(key + ".p", kind == Win.WEB ? -1 : 2);
         w.handle = new Handle(w);
         if (c != null) w.cover = new Cover();
@@ -885,6 +982,7 @@ public final class World {
     void tidy() {
         leaveOverview();
         for (Win w : windows) w.settle();
+        keysHome();
         float left = 0, right = 0;
         boolean first = true;
         for (int i = windows.size()-1; i >= 0; i--) {
@@ -901,6 +999,7 @@ public final class World {
 
     void close(Win w) {
         if (w.theatre) leaveTheatre(w);
+        if (w.kind == Win.WEB && !w.closing) closed(((Content.Web) w.content).tabs());
         w.closing = true;
         if (playing == w.content) playing = null;
         play(Host.CLOSE);
@@ -918,7 +1017,7 @@ public final class World {
 
     private void destroy(Win w) {
         if (w.content != null) w.content.close();
-        for (Panel p : new Panel[]{w.panel, w.handle, w.bar, w.cover, w.card}) if (p != null) p.release();
+        for (Panel p : new Panel[]{w.panel, w.handle, w.bar, w.cover, w.card, w.recents}) if (p != null) p.release();
     }
 
     /** The headset is coming off or the app is going away. */
@@ -950,11 +1049,69 @@ public final class World {
         say(on ? "Computer version of this site" : "Tablet version of this site");
     }
 
+    void pagesChanged() { for (Win w : windows) if (w.kind == Win.WEB) ((Content.Web) w.content).dark(look.dark); }
     void textChanged() { for (Win w : windows) if (w.kind == Win.WEB) ((Content.Web) w.content).textSize(Math.round(look.text*100)); }
+
+    // ------------------------------------------------------------ tabs and earlier pages
+
+    /** An address the way people say it. */
+    static String short_(String a) { return a == null ? "" : a.replaceFirst("(?i)^https?://(www\\.)?", "").replaceFirst("/$", ""); }
+
+    void newTab(Win w, String address) {
+        stopEditing();
+        if (!((Content.Web) w.content).newTab(address)) say("Close a tab first. There's room for eight.");
+        play(Host.OPEN);
+    }
+
+    void closeTab(Win w, int i) {
+        Content.Web c = (Content.Web) w.content;
+        String[][] t = c.tabs();
+        if (i >= t.length || t.length < 2) return;
+        stopEditing();
+        closed(new String[][]{t[i]});
+        c.closeTab(i);
+        play(Host.CLOSE);
+    }
+
+    void toggleRecents(Win w) {
+        if (w.recents == null) { w.recents = new Apps.Recents(this, w); w.recents.goal = 0; }
+        w.recents.goal = w.recents.goal > .5f ? 0 : 1;
+        w.recents.dirty();
+        w.bar.dirty();
+    }
+
+    /** Puts pages at the top of a kept list, each address once. */
+    private void remember(String list, List<String[]> pages, int most) {
+        List<String[]> l = new ArrayList<>(host.pages(list));
+        boolean changed = false;
+        for (int k = pages.size()-1; k >= 0; k--) {
+            String[] p = pages.get(k);
+            if (p[1] == null || !p[1].startsWith("http")) continue;
+            for (int i = l.size()-1; i >= 0; i--) if (l.get(i)[1].equals(p[1])) l.remove(i);
+            l.add(0, new String[]{p[0] == null ? "" : p[0], p[1]});
+            changed = true;
+        }
+        while (l.size() > most) l.remove(l.size()-1);
+        if (changed) host.setPages(list, l);
+    }
+
+    private void closed(String[][] tabs) { remember("closed", java.util.Arrays.asList(tabs), 20); }
+    void visited(Content.Web c) { if (c.title() != null && !c.title().isEmpty()) remember("history", java.util.Collections.singletonList(new String[]{c.title(), c.url()}), 60); }
+
+    /** Written down as they change, because VR can end at any moment. */
+    private void saveTabs() {
+        List<String[]> l = new ArrayList<>();
+        StringBuilder b = new StringBuilder();
+        for (Win w : windows) if (w.kind == Win.WEB && !w.closing) for (String[] t : ((Content.Web) w.content).tabs()) { l.add(t); b.append(t[0]).append(t[1]).append('|'); }
+        if (b.toString().equals(openTabs)) return;
+        openTabs = b.toString();
+        host.setPages("open", l);
+    }
 
     void openWeb(String address) {
         float d = 2.1f;
         Content.Web c = host.openWeb(address, look.get(site(address), look.desktop ? 1 : 0) > .5f, Math.round(look.text*100));
+        c.dark(look.dark);
         Win w = open(Win.WEB, "web", c, null, 1.95f, 1.2f, d);
         w.bar = new Apps.WebBar(this, w, c);
         w.barAbove = 1;
@@ -1185,10 +1342,10 @@ public final class World {
         {"Home screen", "Press the Home button.", "It shows the home screen. Press it again to return to your windows."},
         {"Centre the remote", "Aim straight ahead and hold Home for a second.", "Do this whenever the beam doesn't match your hand."},
         {"Bring everything here", "Hold App and Home together, look around, then let go.", "All windows follow to where you look. Handy when lying down."},
-        {"Volume", "Press a volume button on the side of the remote.", ""},
+        {"Volume", "Press a volume button on the side of the remote.", "The panel that appears also sets the brightness."},
         {"Open apps", "Press Home twice, quickly.", "It shows everything that's open. Pick one, or close it with its X or a swipe up."},
         {"Take a picture", "Hold App and press Volume down.", "Volume up starts or stops a video. Both count down from five first."},
-        {"Move a window", "Point at the bar under the window, hold the touchpad down and drag.", "Slide your finger while dragging to bring it nearer."},
+        {"Move a window", "Point at the bar under the window, hold the touchpad down and drag.", "To change its distance, slide a finger up or down while pointing at the bar, without clicking."},
         {"Resize a window", "Point at an edge or corner until a bracket appears, then drag it.", ""},
         {"Close a window", "Click the X at the left of the bar under the window.", ""},
         {"You're ready", "Every shortcut is listed in Guide on the home screen.", ""}};
@@ -1377,20 +1534,21 @@ public final class World {
     /** Bar under each window: close, move, resize. */
     private final class Handle extends Panel {
         final Win win; private String shown = "";
-        Handle(Win w) { super(620, 64, .80f); win = w; glass = false; radius = 0; }
+        Handle(Win w) { super(760, 64, .98f); win = w; glass = false; radius = 0; }
         @Override void dirty() { String t = win == null || win.content == null ? "" : win.content.title(); if (!t.equals(shown)) { shown = t; super.dirty(); } }
+        void repaint() { super.dirty(); }
+        private void knob(Paint2D p, int id, float x, int glyph) { area(id, x-28, 4, 56, 56, 28); p.circle(x, 32, 24, 0x70101218); p.circle(x, 32, 22, FILL2); Glyph.draw(p, glyph, x, 32, 15, TEXT); }
         @Override void paint(Paint2D p) {
-            boolean app = win.hasSizes();
-            area(1, 6, 4, 56, 56, 28);
-            p.circle(34, 32, 24, 0x70101218); p.circle(34, 32, 22, FILL2); Glyph.draw(p, Glyph.CLOSE, 34, 32, 15, TEXT);
-            boolean keys = win.kind == Win.APP || win.kind == Win.COMPUTER;     // web pages have this next to the address
-            float kx = app ? 430 : 508, to = keys ? kx-28 : app ? 480 : 552;
-            area(4, 80, 4, to-90, 56, 28);
-            p.round(110, 25, to-150, 14, 7, 0x60101218); p.round(112, 26, to-154, 12, 6, 0xD8FFFFFF);
-            if (keys) { area(5, kx-28, 4, 56, 56, 28); p.circle(kx, 32, 24, 0x70101218); p.circle(kx, 32, 22, FILL2); Glyph.draw(p, Glyph.KEYS, kx, 32, 14, TEXT); }
-            if (app) { area(3, 480, 4, 56, 56, 28); p.circle(508, 32, 24, 0x70101218); p.circle(508, 32, 22, FILL2); Glyph.draw(p, Glyph.SHAPE, 508, 32, 15, TEXT); }
-            area(2, 558, 4, 56, 56, 28);
-            p.circle(586, 32, 24, 0x70101218); p.circle(586, 32, 22, FILL2); Glyph.draw(p, Glyph.RESIZE, 586, 32, 15, TEXT);
+            knob(p, 1, 34, Glyph.CLOSE);
+            float x = w - 34;                    // from the right
+            knob(p, 2, x, Glyph.RESIZE); x -= 70;
+            if (win.hasSizes()) { knob(p, 3, x, Glyph.SHAPE); x -= 70; }
+            knob(p, 7, x, Glyph.DEPTH); x -= 70;
+            if (win.kind == Win.APP || win.kind == Win.COMPUTER) { knob(p, 5, x, Glyph.KEYS); x -= 70; }      // web pages have this next to the address
+            if (win.content != null && win.content.canMute()) { knob(p, 6, x, win.content.muted() ? Glyph.MUTED : Glyph.SOUND); x -= 70; }
+            float to = x + 28;
+            area(4, 76, 4, to-76, 56, 28);
+            p.round(92, 25, to-108, 14, 7, 0x60101218); p.round(94, 26, to-112, 12, 6, 0xD8FFFFFF);
         }
     }
 
@@ -1525,7 +1683,7 @@ public final class World {
             if (w.content.texture() == 0) continue;
             float[] part = w.content.used();
             float[] rect = w.mode == Video.FLAT_3D ? new float[]{eye*.5f, 0, .5f, 1} : new float[]{0, 0, part[0], part[1]};
-            glass.picture(n, w.content, rect, vp, !w.theatre);
+            glass.picture(n, w.content, rect, vp, !w.theatre, w.kind == Win.WEB ? look.page : 1);
         }
         if (lesson >= 0 && labels.visible()) drawTrainer(vp);
         if (gripping()) { Win w = windowOf(held != null ? held : over); if (w != null) glass.grip(w.body, gripX, gripY, vp); }

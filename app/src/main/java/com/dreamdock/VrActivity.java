@@ -57,6 +57,7 @@ public final class VrActivity extends Activity implements GLSurfaceView.Renderer
     private VideoLibrary library;
     private Sounds sounds;
     private Recorder recorder;
+    private Voice voice;
     private AudioManager audio;
     private boolean leftHanded, invertX, invertY;
 
@@ -100,6 +101,7 @@ public final class VrActivity extends Activity implements GLSurfaceView.Renderer
         today = Notices.read(this, today);
         sounds = new Sounds();
         recorder = new Recorder(this);
+        voice = new Voice(this);
         library = new VideoLibrary();
         library.load(this);
         leftHanded = prefs.is(Prefs.LEFT);
@@ -149,6 +151,7 @@ public final class VrActivity extends Activity implements GLSurfaceView.Renderer
         main.removeCallbacks(checkRotation);
         Choreographer.getInstance().removeFrameCallback(beat);
         world.pad.clear();
+        voice.stop();
         recorder.stop();                         // saved now, or as soon as VR draws again
         ((DisplayManager) getSystemService(DISPLAY_SERVICE)).unregisterDisplayListener(turned);
         main.removeCallbacks(removed);
@@ -471,10 +474,23 @@ public final class VrActivity extends Activity implements GLSurfaceView.Renderer
     }
 
     @Override public Content.Web openWeb(String address, boolean desktop, int text) { return keep(new WebContent(this, address, 1200, 744, desktop, text)); }
+    @Override public List<String[]> pages(String list) { return prefs.pairs(list, "[]"); }
+    @Override public void setPages(String list, List<String[]> l) { prefs.pairs(list, l); }
+    @Override public void listen(boolean on) { voice.listen(on); }
+    @Override public boolean listening() { return voice.listening(); }
+    @Override public String hearing() { return voice.partial(); }
+    @Override public String heard() { return voice.text(); }
+    @Override public String clipboard() {
+        try {
+            android.content.ClipData c = ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
+            CharSequence s = c == null || c.getItemCount() == 0 ? null : c.getItemAt(0).coerceToText(this);
+            return s == null ? "" : s.toString();
+        } catch (RuntimeException e) { return ""; }
+    }
     @Override public void savePhoto(java.nio.ByteBuffer p, int w, int h) { recorder.photo(p, w, h); }
     @Override public void record(boolean on, boolean both) { if (on) { int[] s = stereo.outputSize(both); recorder.start(both, s[0], s[1]); } else recorder.stop(); }
     @Override public int recordingSeconds() { return recorder.seconds(); }
-    @Override public String news() { return recorder.news(); }
+    @Override public String news() { String n = voice.news(); return n != null ? n : recorder.news(); }
     @Override public Content.Movie openVideo(Video v) { return keep(new MovieContent(this, v)); }
     @Override public Content openComputer(Computer c) { return new Vnc(c.name, c.address, c.password); }
     @Override public Content openApp(String id, int w, int h) {

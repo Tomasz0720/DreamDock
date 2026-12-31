@@ -140,10 +140,10 @@ final class Apps {
         private static final String[][] ROWS = {
             {"Click the touchpad", "Choose what you point at"}, {"Slide on the touchpad", "Scroll, or turn the page"}, {"App", "Back"}, {"Home", "Home screen"},
             {"Home twice", "See and close open apps"}, {"Hold Home", "Centre the remote"}, {"Hold App + Home", "Bring everything in front"},
-            {"App + Volume down", "Take a picture"}, {"App + Volume up", "Start or stop a video"}, {"Bar under a window", "Drag to move it"},
-            {"Edge or corner", "Drag to resize"}, {"X under a window", "Close it"}};
+            {"App + Volume down", "Take a picture"}, {"App + Volume up", "Start or stop a video"}, {"Bar under a window", "Drag to move, slide for distance"},
+            {"Edge or corner", "Drag to resize"}, {"Hold on text", "Copy and paste"}, {"X under a window", "Close it"}};
         private final World world;
-        Guide(World w) { super(1000, 1060, 1.36f); world = w; }
+        Guide(World w) { super(1000, 1128, 1.36f); world = w; }
         @Override void paint(Paint2D p) {
             p.text("Guide", 56, 96, 52, TEXT, true, Paint2D.LEFT, 300);
             button(p, 1, 640, 40, 304, 82, "Start training", 0xFFFFFFFF);
@@ -182,25 +182,26 @@ final class Apps {
             for (int i = 0; i < 3; i++) button(p, 60+i, 330 + i*160, 38, 152, 66, names[i], tab == i ? 0xFFFFFFFF : FILL);
             if (tab == 1) { paintLayout(p, k, a); return; }
             if (tab == 2) { paintSecond(p, k, a); return; }
-            p.text("Colour", 56, 166, 30, TEXT, true, Paint2D.LEFT, 200);
+            p.text("Colour", 56, 164, 30, TEXT, true, Paint2D.LEFT, 200);
             for (int i = 0; i < Look.ACCENTS.length; i++) {
-                float x = 330 + i*88;
-                area(10+i, x-38, 118, 76, 76, 38);
-                p.circle(x, 156, 27, Look.ACCENTS[i]);
-                if (i == k.accent) p.ring(x, 156, 35, 4, 0xFFFFFFFF);
+                float x = 370 + i*82;
+                area(10+i, x-38, 116, 76, 76, 38);
+                p.circle(x, 154, 26, Look.ACCENTS[i]);
+                if (i == k.accent) p.ring(x, 154, 34, 4, 0xFFFFFFFF);
             }
-            p.text("Glass", 56, 256, 30, TEXT, true, Paint2D.LEFT, 200);
-            p.text("Clear", 330, 224, 22, SOFT, false, Paint2D.LEFT, 100); p.text("Dark", 804, 224, 22, SOFT, false, Paint2D.RIGHT, 100);
-            slider(p, 20, 330, 236, 474, k.glass, a);
-            p.text("Window curve", 56, 362, 30, TEXT, true, Paint2D.LEFT, 260);
-            p.text("Flat", 330, 330, 22, SOFT, false, Paint2D.LEFT, 100); p.text("Wrapped", 804, 330, 22, SOFT, false, Paint2D.RIGHT, 140);
-            slider(p, 21, 330, 342, 474, k.curve, a);
-            toggle(p, 30, 56, 424, 748, "Widgets on the home screen", "Clock, music and notifications", k.widgets, a);
-            toggle(p, 31, 56, 524, 748, "Pointer beam", "Off shows only the dot", k.beam, a);
-            toggle(p, 32, 56, 624, 748, "Dim surroundings for apps", "Darkens the background and dock while you use one", k.dimApps, a);
-            button(p, 43, 56, 764, 364, 82, "Change places", FILL2);
-            button(p, 41, 440, 764, 364, 82, "Reset everything", FILL2);
+            row(p, 24, 214, "Brightness", light(k.screen), a);
+            row(p, 25, 292, "Web page brightness", light(k.page), a);
+            row(p, 20, 370, "Glass darkness", k.glass, a);
+            row(p, 21, 448, "Window curve", k.curve, a);
+            toggle(p, 34, 56, 514, 748, "Dark web pages", "Turns light pages dark. Some may look odd.", k.dark, a);
+            toggle(p, 32, 56, 608, 748, "Dim surroundings for apps", "Darkens the background and dock while you use one", k.dimApps, a);
+            toggle(p, 30, 56, 702, 748, "Widgets on the home screen", "Clock, music and notifications", k.widgets, a);
+            toggle(p, 31, 56, 796, 748, "Pointer beam", "Off shows only the dot", k.beam, a);
+            button(p, 43, 56, 904, 364, 72, "Change places", FILL2);
+            button(p, 41, 440, 904, 364, 72, "Reset everything", FILL2);
         }
+        private void row(Paint2D p, int id, float y, String label, float at, int a) { fit(p, label, 56, y+32, 30, TEXT, true, Paint2D.LEFT, 268); slider(p, id, 340, y, 464, at, a); }
+        private static float light(float v) { return (v - Look.DIMMEST)/(1 - Look.DIMMEST); }
 
         private void paintLayout(Paint2D p, Look k, int a) {
             p.text("Home distance", 56, 200, 30, TEXT, true, Paint2D.LEFT, 260);
@@ -258,6 +259,7 @@ final class Apps {
             else if (id >= 10 && id < 20) k.accent = id-10;
             else if (id == 30) k.widgets = !k.widgets;
             else if (id == 31) k.beam = !k.beam;
+            else if (id == 34) { k.dark = !k.dark; world.pagesChanged(); }
             else if (id == 32) k.dimApps = !k.dimApps;
             else if (id == 40) world.tidy();
             else if (id == 42) world.centre();
@@ -265,7 +267,7 @@ final class Apps {
             else if (id == 44) { world.startTraining(); return; }
             else if (id == 45) { world.openGuide(); return; }
             else if (id == 41) {
-                k.accent = 0; k.glass = .35f; k.curve = .6f; k.light = 1; k.near = 1; k.text = 1.25f; k.desktop = true; k.motion = k.widgets = k.beam = k.dimApps = true;
+                k.accent = 0; k.glass = .35f; k.curve = .6f; k.light = 1; k.near = 1; k.text = 1.25f; k.desktop = true; k.screen = 1; k.page = .85f; k.dark = false; world.pagesChanged(); world.keysHome(); k.motion = k.widgets = k.beam = k.dimApps = true;
                 System.arraycopy(Look.DEFAULT_TIME, 0, k.time, 0, k.time.length);
                 for (String s : new String[]{"web", "pc", "movie", "cinema", "places", "settings", "computers", "guide"}) for (String e : new String[]{".w", ".h", ".d", ".p"}) k.set(s + e, Float.NaN);
                 world.say("Everything is back to how it started");
@@ -278,6 +280,8 @@ final class Apps {
             if (id == 50) world.host.setVolume(at);
             else if (id == 22) k(at);
             else if (id == 23) { float t = 1 + Math.round(at*20)/20f; if (t != world.look.text) { world.look.text = t; world.textChanged(); } }
+            else if (id == 24) world.look.screen = Look.DIMMEST + (1 - Look.DIMMEST)*at;
+            else if (id == 25) world.look.page = Look.DIMMEST + (1 - Look.DIMMEST)*at;
             else if (id == 51) { boolean loud = Math.abs(at - heard) > .08f; world.look.sounds = at; if (loud) { heard = at; world.play(Host.TICK); } }
             else if (id == 20) world.look.glass = at; else world.look.curve = at;
             if (id != 50) world.changedLook();
@@ -364,28 +368,99 @@ final class Apps {
 
     // ------------------------------------------------------------ browser
 
+    /** Pages closed or visited earlier, over the browser window they open in. */
+    static final class Recents extends Live {
+        private final Win win;
+        private boolean all;
+        private List<String[]> list;
+        Recents(World w, Win win) { super(w, 1040, 760, 1.25f); this.win = win; shown = 0; radius = .05f; }
+        private List<String[]> list() { return world.host.pages(all ? "history" : "closed"); }
+        @Override int state() { List<String[]> l = list(); return l.size()*31 + (l.isEmpty() ? 0 : java.util.Arrays.hashCode(l.get(0))) + (all ? 7 : 0); }
+        @Override int pages() { return Math.max(1, (list().size() + 4)/5); }
+        @Override void paint(Paint2D p) {
+            list = list();
+            page = Math.min(page, pages()-1);
+            button(p, 1, 40, 32, 290, 72, "Closed tabs", all ? FILL : 0xFFFFFFFF);
+            button(p, 2, 346, 32, 220, 72, "History", all ? 0xFFFFFFFF : FILL);
+            if (!list.isEmpty()) button(p, 3, 720, 32, 180, 72, "Clear", FILL2);
+            icon(p, 4, Glyph.CLOSE, w-76, 68, 36, FILL2, TEXT);
+            if (list.isEmpty()) p.text(all ? "Pages you visit show up here" : "Tabs you close show up here", w/2f, 390, 34, SOFT, false, Paint2D.CENTER, w-120);
+            for (int i = 0; i < 5 && page*5+i < list.size(); i++) {
+                String[] e = list.get(page*5+i);
+                float y = 130 + i*108;
+                area(100+i, 40, y, w-80, 98, 28);
+                p.round(40, y, w-80, 98, 28, FILL);
+                Glyph.draw(p, all ? Glyph.CLOCK : Glyph.GLOBE, 94, y+49, 22, SOFT);
+                p.text(e[0].isEmpty() ? World.short_(e[1]) : e[0], 144, y+44, 30, TEXT, true, Paint2D.LEFT, w-220);
+                p.text(World.short_(e[1]), 144, y+78, 23, SOFT, false, Paint2D.LEFT, w-220);
+            }
+            pager(p, 710);
+        }
+        @Override void click(int id) {
+            if (id == 1 || id == 2) { all = id == 2; page = 0; }
+            else if (id == 3) world.host.setPages(all ? "history" : "closed", new ArrayList<String[]>());
+            else if (id == 4) { world.toggleRecents(win); return; }
+            else if (id >= 100 && id < 200) {
+                int i = page*5 + id - 100;
+                if (i >= list.size()) return;
+                String address = list.get(i)[1];
+                if (!all) { List<String[]> l = new ArrayList<>(list); l.remove(i); world.host.setPages("closed", l); }
+                world.toggleRecents(win);
+                world.newTab(win, address);
+                return;
+            } else super.click(id);
+            dirty();
+        }
+    }
+
     static final class WebBar extends Panel {
         private final World world; private final Win win; private final Content.Web web;
         private String seen = "";
-        WebBar(World w, Win win, Content.Web c) { super(1200, 104, 1.39f); world = w; this.win = win; web = c; radius = .06f; }
-        void check() { String s = web.url() + web.title(); if (!s.equals(seen)) { seen = s; dirty(); } }
+        WebBar(World w, Win win, Content.Web c) { super(1200, 184, 1.39f); world = w; this.win = win; web = c; radius = .06f; }
+        void check() {
+            StringBuilder b = new StringBuilder().append(web.tab()).append(web.isDesktop());
+            for (String[] t : web.tabs()) b.append(t[0]).append(t[1]).append('|');
+            if (b.toString().equals(seen)) return;
+            seen = b.toString();
+            dirty();
+            world.visited(web);
+        }
         private boolean editing() { return world.edit != null && world.focus == win; }
 
+        private void paintTabs(Paint2D p) {
+            String[][] t = web.tabs();
+            int n = Math.max(1, t.length), on = web.tab();
+            float room = 1200 - 28 - 176, tw = Math.min(300, room/n);
+            for (int i = 0; i < t.length; i++) {
+                float x = 28 + i*tw;
+                area(100+i, x, 10, tw-8, 62, 26);
+                p.round(x, 10, tw-8, 62, 26, i == on ? FILL2 : 0x12FFFFFF);
+                boolean shut = n > 1 && (i == on || tw > 170);
+                String s = t[i][0].isEmpty() ? World.short_(t[i][1]) : t[i][0];
+                p.text(s.isEmpty() ? "New tab" : s, x+22, 50, 25, i == on ? TEXT : SOFT, i == on, Paint2D.LEFT, tw - 44 - (shut ? 40 : 0));
+                if (shut) icon(p, 200+i, Glyph.CLOSE, x+tw-38, 41, 25, 0, SOFT);
+            }
+            icon(p, 8, Glyph.PLUS, 1068, 41, 32, 0, TEXT);
+            icon(p, 9, Glyph.CLOCK, 1148, 41, 32, win.recents != null && win.recents.goal > .5f ? FILL2 : 0, TEXT);
+        }
+
         @Override void paint(Paint2D p) {
-            icon(p, 1, Glyph.BACK, 62, 52, 36, 0, TEXT);
-            icon(p, 2, Glyph.FORWARD, 140, 52, 36, 0, TEXT);
-            icon(p, 3, Glyph.RELOAD, 218, 52, 36, 0, TEXT);
-            area(4, 272, 16, 640, 72, 36);
-            p.round(272, 16, 640, 72, 36, WELL);
+            paintTabs(p);
+            float y = 130;
+            icon(p, 1, Glyph.BACK, 62, y, 36, 0, TEXT);
+            icon(p, 2, Glyph.FORWARD, 140, y, 36, 0, TEXT);
+            icon(p, 3, Glyph.RELOAD, 218, y, 36, 0, TEXT);
+            area(4, 272, y-36, 640, 72, 36);
+            p.round(272, y-36, 640, 72, 36, WELL);
             String u = web.url();
-            if (editing()) p.text(world.edit.isEmpty() ? "Type an address or search" : tail(world.edit) + "|", 306, 62, 29, world.edit.isEmpty() ? FAINT : TEXT, false, Paint2D.LEFT, 580);
+            if (editing()) p.text(world.edit.isEmpty() ? "Type an address or search" : tail(world.edit) + "|", 306, y+10, 29, world.edit.isEmpty() ? FAINT : TEXT, false, Paint2D.LEFT, 580);
             else {
                 String site = u == null ? "" : u.replaceFirst("^https?://(www\\.)?", "").replaceFirst("/.*", "");
-                p.text(site.isEmpty() ? "Type an address or search" : site, 592, 62, 29, site.isEmpty() ? FAINT : TEXT, true, Paint2D.CENTER, 580);
+                p.text(site.isEmpty() ? "Type an address or search" : site, 592, y+10, 29, site.isEmpty() ? FAINT : TEXT, true, Paint2D.CENTER, 580);
             }
-            icon(p, 7, web.isDesktop() ? Glyph.SCREEN : Glyph.PHONE, 972, 52, 36, 0, TEXT);
-            icon(p, 5, Glyph.KEYS, 1052, 52, 36, 0, TEXT);
-            icon(p, 6, Glyph.PIN, 1132, 52, 36, pinned() ? world.look.accentColor() : 0, pinned() ? 0xFF101218 : TEXT);
+            icon(p, 7, web.isDesktop() ? Glyph.SCREEN : Glyph.PHONE, 972, y, 36, 0, TEXT);
+            icon(p, 5, Glyph.KEYS, 1052, y, 36, 0, TEXT);
+            icon(p, 6, Glyph.PIN, 1132, y, 36, pinned() ? world.look.accentColor() : 0, pinned() ? 0xFF101218 : TEXT);
         }
         private static String tail(String s) { return s.length() > 36 ? "…" + s.substring(s.length()-35) : s; }
         private boolean pinned() { for (String[] b : world.host.bookmarks()) if (b[1].equals(web.url())) return true; return false; }
@@ -395,6 +470,10 @@ final class Apps {
             else if (id == 4) { world.edit = ""; world.showKeys(true); world.edit = ""; }
             else if (id == 5) world.showKeys(true);
             else if (id == 7) world.switchLayout(web);
+            else if (id == 8) world.newTab(win, "https://www.google.com");
+            else if (id == 9) world.toggleRecents(win);
+            else if (id >= 200) world.closeTab(win, id-200);
+            else if (id >= 100) { world.stopEditing(); web.selectTab(id-100); }
             else if (id == 6 && web.url() != null) {
                 List<String[]> l = new ArrayList<>(world.host.bookmarks());
                 if (pinned()) { for (int i = l.size()-1; i >= 0; i--) if (l.get(i)[1].equals(web.url())) l.remove(i); world.say("Removed from your home screen"); }
