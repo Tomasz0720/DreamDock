@@ -51,7 +51,7 @@ public final class MainActivity extends Activity implements HeadsetWatcher.Liste
     private ControllerLink controller;
     private TextView headline, detail, gapText;
     private Button nfcButton;
-    private Row remote, xbox, auto, apps, music, media;
+    private Row remote, xbox, auto, apps, music, media, voice;
     private LinearLayout computers;
     private ControllerTestView test;
     private boolean dialogUp;
@@ -272,6 +272,8 @@ public final class MainActivity extends Activity implements HeadsetWatcher.Liste
         music.set(notes, notes ? "Shown on the VR home screen" : "Show them on the VR home screen", notes ? null : "Allow");
         boolean v = VideoLibrary.allowed(this) && Phone.photosAllowed(this);
         media.set(v, v ? "Ready for the cinema and your own places" : "For the cinema and 360° places", v ? null : "Allow");
+        boolean mic = Voice.allowed(this);
+        voice.set(mic, mic ? "Use the microphone key on the VR keyboard" : "Uses the microphone only after you press its key. Your phone's speech service turns it into text and may use the internet.", mic ? null : "Allow");
 
         computers.removeAllViews();
         List<Host.Computer> l = prefs.computers();
@@ -338,7 +340,8 @@ public final class MainActivity extends Activity implements HeadsetWatcher.Liste
         apps = new Row("Phone apps", new Runnable() { @Override public void run() { setUpApps(); } });
         music = new Row("Music and notifications", new Runnable() { @Override public void run() { open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } });
         media = new Row("Videos and photos", new Runnable() { @Override public void run() { requestPermissions(VideoLibrary.permissions(), 2); } });
-        for (Row r : new Row[]{auto, apps, music, media}) a.addView(r.view);
+        voice = new Row("Voice typing", new Runnable() { @Override public void run() { requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 3); } });
+        for (Row r : new Row[]{auto, apps, music, media, voice}) a.addView(r.view);
         a.addView(toggle("Leave VR when I take the phone out", Prefs.LEAVE, null));
 
         LinearLayout p = card(page, "Computer");
@@ -366,7 +369,7 @@ public final class MainActivity extends Activity implements HeadsetWatcher.Liste
         l.addView(text("If you see double in VR, move this a little and try again.", 14, SOFT, false));
         showGap();
         l.addView(gap(button("Copy display details", false, new Runnable() { @Override public void run() {
-            String s = Build.MODEL + ", Android " + Build.VERSION.RELEASE + ", DreamDock 2.7.1\n" + prefs.report() + "\n" + controller.status();
+            String s = Build.MODEL + ", Android " + Build.VERSION.RELEASE + ", DreamDock 2.8\n" + prefs.report() + "\n" + controller.status();
             ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("DreamDock", s));
             Toast.makeText(MainActivity.this, "Copied", Toast.LENGTH_SHORT).show();
         } }), 18));

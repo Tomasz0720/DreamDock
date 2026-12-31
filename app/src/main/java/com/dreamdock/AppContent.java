@@ -16,8 +16,8 @@ final class AppContent extends SurfaceContent {
     private volatile int display = -1;
     private volatile String message;
     private long down;                           // GL thread
-    private boolean pressed;
-    private float lastX, lastY;
+    private boolean pressed, dragging;
+    private float lastX, lastY, startX, startY;
 
     AppContent(AppHost h, String component, String name, int w, int height) {
         super(w, height);
@@ -77,8 +77,10 @@ final class AppContent extends SurfaceContent {
 
     @Override public void pointer(int action, float u, float v) {
         final float x = u*width, y = v*height;
-        if (action == DOWN) { pressed = true; down = SystemClock.uptimeMillis(); }
-        else if (!pressed || action == MOVE && Math.abs(x-lastX) + Math.abs(y-lastY) < 1.5f) return;
+        if (action == DOWN) { pressed = true; dragging = false; startX = x; startY = y; down = SystemClock.uptimeMillis(); }
+        else if (action == MOVE && !dragging && Math.hypot(x-startX, y-startY) < WebContent.HOLD) return;
+        else if (action == MOVE) dragging = true;
+        if (!pressed || action == MOVE && Math.abs(x-lastX) + Math.abs(y-lastY) < 1.5f) return;
         if (action == UP) pressed = false;
         lastX = x; lastY = y;
         final int a = action == DOWN ? MotionEvent.ACTION_DOWN : action == UP ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE;

@@ -11,6 +11,7 @@ final class Win {
     final Panel panel;
     final Node body;
     Panel handle, bar, cover, card;
+    Apps.Recents recents;            // over the page while choosing an earlier one
     float[] real;                    // yaw, pitch, distance, width and height to go back to after the overview
     private boolean leaving;
     private float back;
@@ -60,10 +61,11 @@ final class Win {
         body.bend = curve <= .02f ? 0 : curve/body.dist;
         body.lift = -.16f*(1 - body.shown) + .06f*rise;
         body.update();
-        for (Panel p : new Panel[]{handle, bar, cover}) if (p != null) scale(p);
+        for (Panel p : new Panel[]{handle, bar, cover, recents}) if (p != null) scale(p);
         if (handle != null) under(handle, -(body.height/2 + (bar != null && barAbove == 0 ? bar.height + GAP : 0) + GAP + handle.height/2));
         if (bar != null) under(bar, barAbove > 0 ? body.height/2 + GAP + bar.height/2 : -(body.height/2 + GAP + bar.height/2));
         if (cover != null) under(cover, 0);
+        if (recents != null) under(recents, 0);
     }
 
     /** Same apparent size however far away the window is. */

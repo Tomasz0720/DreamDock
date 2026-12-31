@@ -37,18 +37,22 @@ final class Prefs {
         p.edit().putString("computers", a.toString()).apply();
     }
 
-    List<String[]> bookmarks() {
+    List<String[]> bookmarks() { return pairs("bookmarks", "[[\"YouTube\",\"https://www.youtube.com\"],[\"Wikipedia\",\"https://en.wikipedia.org\"]]"); }
+    void bookmarks(List<String[]> l) { pairs("bookmarks", l); }
+
+    /** A list of {name, address}. */
+    List<String[]> pairs(String key, String otherwise) {
         List<String[]> l = new ArrayList<>();
         try {
-            JSONArray a = new JSONArray(p.getString("bookmarks", "[[\"YouTube\",\"https://www.youtube.com\"],[\"Wikipedia\",\"https://en.wikipedia.org\"]]"));
+            JSONArray a = new JSONArray(p.getString(key, otherwise));
             for (int i = 0; i < a.length(); i++) l.add(new String[]{a.getJSONArray(i).getString(0), a.getJSONArray(i).getString(1)});
         } catch (JSONException ignored) { }
         return l;
     }
-    void bookmarks(List<String[]> l) {
+    void pairs(String key, List<String[]> l) {
         JSONArray a = new JSONArray();
         for (String[] b : l) a.put(new JSONArray().put(b[0]).put(b[1]));
-        p.edit().putString("bookmarks", a.toString()).apply();
+        p.edit().putString(key, a.toString()).apply();
     }
 
     /** Notes on how the last VR session was drawn. */

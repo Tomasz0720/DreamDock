@@ -40,7 +40,10 @@ Paths are inside `app/src/main/java/com/dreamdock/`, except the last.
 ## Design notes
 
 ### Head tracking and spatial sound
-Uses this app's own head tracking, not the earbuds'. Web players go through the browser's HRTF panner (`WebContent.SPATIAL`); videos on the phone get per-ear level and treble (`Spatial`, `EarShade`). Protected media is left alone.
+Uses this app's own head tracking, not the earbuds'. Web players go through a level and treble control for each ear (`WebContent.SPATIAL`); videos on the phone get per-ear level and treble (`Spatial`, `EarShade`). Protected media is left alone.
+
+### Browser
+All tabs of a window share one display (`WebContent.Tab`). Holding on text starts Android's own selection with its menu hidden, and VR shows the buttons; they send Ctrl+C and so on. `WebSound` mutes a page through the interface WebView keeps for androidx.webkit.
 
 ### Controller calibration
 Three clicks work out how the controller is held (`Pointer.grip`) and which way it turns.

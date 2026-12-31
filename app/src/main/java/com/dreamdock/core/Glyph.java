@@ -4,7 +4,7 @@ package com.dreamdock.core;
 final class Glyph {
     static final int GRID = 0, KEYS = 1, PLACE = 2, TUNE = 3, FILM = 4, GLOBE = 5, SCREEN = 6, LANTERN = 7, CLOSE = 8, RESIZE = 9, BACK = 10,
             FORWARD = 11, RELOAD = 12, PIN = 13, PLAY = 14, PAUSE = 15, NEXT = 16, PREV = 17, EXIT = 18, PHONE = 19, SHAPE = 20, SHIFT = 21, ERASE = 22,
-            SKIP_BACK = 23, SKIP_ON = 24, BELL = 25, LAYOUT = 26, TRASH = 27, CENTRE = 28, SOUND = 29, REMOTE = 30, PAD = 31, CAMERA = 32;
+            SKIP_BACK = 23, SKIP_ON = 24, BELL = 25, LAYOUT = 26, TRASH = 27, CENTRE = 28, SOUND = 29, REMOTE = 30, PAD = 31, CAMERA = 32, MUTED = 33, MIC = 34, SUN = 35, PLUS = 36, CLOCK = 37, DEPTH = 38;
 
     private Glyph() {}
 
@@ -59,6 +59,14 @@ final class Glyph {
             case SOUND: p.poly(c, x-s*.85f, y-s*.28f, x-s*.5f, y-s*.28f, x-s*.02f, y-s*.68f, x-s*.02f, y+s*.68f, x-s*.5f, y+s*.28f, x-s*.85f, y+s*.28f);
                 arc(p, x, y, s*.45f, w, c, -48, 48); arc(p, x, y, s*.85f, w, c, -48, 48); break;
             case REMOTE: box(p, x, y, s*.42f, s*.95f, s*.41f, w, c); p.circle(x, y-s*.48f, s*.17f, c); p.circle(x, y+s*.08f, s*.09f, c); p.circle(x, y+s*.4f, s*.09f, c); break;
+            case MUTED: p.poly(c, x-s*.85f, y-s*.28f, x-s*.5f, y-s*.28f, x-s*.02f, y-s*.68f, x-s*.02f, y+s*.68f, x-s*.5f, y+s*.28f, x-s*.85f, y+s*.28f);
+                p.line(w, c, x+s*.3f, y-s*.3f, x+s*.9f, y+s*.3f); p.line(w, c, x+s*.9f, y-s*.3f, x+s*.3f, y+s*.3f); break;
+            case MIC: p.round(x-s*.3f, y-s*.95f, s*.6f, s*1.15f, s*.3f, c); arc(p, x, y-s*.12f, s*.6f, w, c, 0, 180); p.line(w, c, x, y+s*.5f, x, y+s*.9f); p.line(w, c, x-s*.35f, y+s*.9f, x+s*.35f, y+s*.9f); break;
+            case SUN: p.circle(x, y, s*.42f, c); for (int i = 0; i < 8; i++) { double a = i*Math.PI/4; float u = (float) Math.cos(a), v = (float) Math.sin(a); p.line(w, c, x+u*s*.68f, y+v*s*.68f, x+u*s*.95f, y+v*s*.95f); } break;
+            case PLUS: p.line(w*1.1f, c, x-s*.7f, y, x+s*.7f, y); p.line(w*1.1f, c, x, y-s*.7f, x, y+s*.7f); break;
+            case CLOCK: p.ring(x, y, s*.88f, w, c); p.line(w, c, x, y-s*.48f, x, y+s*.06f, x+s*.4f, y+s*.26f); break;
+            case DEPTH: p.line(w, c, x-s*.28f, y+s*.95f, x-s*.28f, y-s*.05f); p.line(w, c, x-s*.62f, y+s*.6f, x-s*.28f, y+s*.95f, x+s*.06f, y+s*.6f);
+                p.line(w, c, x+s*.38f, y+s*.05f, x+s*.38f, y-s*.95f); p.line(w, c, x+s*.04f, y-s*.6f, x+s*.38f, y-s*.95f, x+s*.72f, y-s*.6f); break;
             case CAMERA: box(p, x, y+s*.1f, s, s*.68f, s*.26f, w, c); p.ring(x, y+s*.12f, s*.32f, w, c); p.line(w, c, x-s*.3f, y-s*.72f, x+s*.3f, y-s*.72f); break;
             case PAD: box(p, x, y, s*1.05f, s*.62f, s*.6f, w, c); p.line(w, c, x-s*.68f, y, x-s*.24f, y); p.line(w, c, x-s*.46f, y-s*.22f, x-s*.46f, y+s*.22f); p.circle(x+s*.34f, y+s*.12f, s*.12f, c); p.circle(x+s*.6f, y-s*.12f, s*.12f, c); break;
             default:

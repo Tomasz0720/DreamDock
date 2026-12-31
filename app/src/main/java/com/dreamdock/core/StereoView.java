@@ -34,9 +34,9 @@ public final class StereoView {
         warp = new Shader(
             "attribute vec4 aPos; attribute vec4 aCol; attribute vec2 aUv; varying vec2 vUv; varying vec2 vTex;\n" +
             "void main(){ float e=step(1.5,aPos.z); vUv=vec2(aPos.z-2.0*e,aPos.w); vTex=vec2((vUv.x+e)*0.5,vUv.y); gl_Position=vec4(aPos.xy,0.0,1.0); }\n",
-            Shader.PREC + "varying vec2 vUv; varying vec2 vTex; uniform sampler2D uTex;\n" +
+            Shader.PREC + "varying vec2 vUv; varying vec2 vTex; uniform sampler2D uTex; uniform float uLight;\n" +
             "void main(){ vec2 e=smoothstep(vec2(0.0),vec2(0.025),vUv)*smoothstep(vec2(0.0),vec2(0.025),1.0-vUv);\n" +
-            " gl_FragColor=vec4(texture2D(uTex,vTex).rgb*e.x*e.y,1.0); }\n");
+            " gl_FragColor=vec4(texture2D(uTex,vTex).rgb*e.x*e.y*uLight,1.0); }\n");
         width = 0;
         frames = 0;
         copy = new Shader(Shader.VERT, Shader.PREC + Shader.VARY +
@@ -178,7 +178,7 @@ public final class StereoView {
         if (checking) check("frame " + frames);
 
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
-        warp(width, height);
+        warp(width, height, world.brightness());
         if (checking) {
             report += "screen " + lit(width, height, 0) + "/" + lit(width, height, 1) + " " + Math.round(pace * 1000) + " ms";
             int err = GLES20.glGetError();
@@ -189,13 +189,14 @@ public final class StereoView {
     }
 
     /** Both eyes, bent for the lenses, into whatever is bound. */
-    private void warp(int w, int h) {
+    private void warp(int w, int h, float light) {
         GLES20.glViewport(0, 0, w, h);
         GLES20.glDisable(GLES20.GL_DEPTH_TEST);
         GLES20.glDisable(GLES20.GL_BLEND);
         GLES20.glClearColor(0, 0, 0, 1);
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
         warp.use();
+        warp.set("uLight", light);
         GLES20.glDisableVertexAttribArray(1);
         GLES20.glDisableVertexAttribArray(2);
         GLES20.glEnableVertexAttribArray(0);
@@ -211,7 +212,7 @@ public final class StereoView {
 
     /** The current picture into whatever is bound: both eyes as on the screen, or one eye as an ordinary flat picture. */
     public void output(boolean both, int w, int h) {
-        if (both) { warp(w, h); return; }
+        if (both) { warp(w, h, 1); return; }        // pictures and videos keep full brightness
         GLES20.glViewport(0, 0, w, h);
         GLES20.glDisable(GLES20.GL_DEPTH_TEST);
         GLES20.glDisable(GLES20.GL_BLEND);

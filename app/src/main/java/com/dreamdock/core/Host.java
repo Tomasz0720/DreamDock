@@ -78,6 +78,18 @@ public interface Host extends Look.Store {
     List<String[]> bookmarks();
     void setBookmarks(List<String[]> list);
 
+    /** Lists of pages kept between sessions, as {title, address}: "history", "closed" and "open". */
+    List<String[]> pages(String list);
+    void setPages(String list, List<String[]> l);
+
+    /** Voice typing. heard() returns finished text once, hearing() what was understood so far. */
+    void listen(boolean on);
+    boolean listening();
+    String hearing();
+    String heard();
+    /** Text on the phone's clipboard, or "". */
+    String clipboard();
+
     Content.Web openWeb(String address, boolean desktop, int textPercent);
 
     /** Red, green, blue, unused; first row at the bottom. */
