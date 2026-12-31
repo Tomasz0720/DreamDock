@@ -1,0 +1,12 @@
+build/
+.gradle/
+.idea/
+*.iml
+local.properties
+.DS_Store
+/DreamDock.apk
+*.idsig
+
+# Signing keys never belong in the repository
+*.keystore
+*.jks
