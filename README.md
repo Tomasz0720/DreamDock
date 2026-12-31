@@ -1,13 +1,13 @@
 # DreamDock
 
-<img src="assets/TomaszBotBlack.png#gh-light-mode-only" alt="Light mode logo" width="450">
-<img src="assets/TomaszBotWhite.png#gh-dark-mode-only" alt="Dark mode logo" width="450">
+<img src="assets/DreamDockBlack.png#gh-light-mode-only" alt="Light mode logo" width="650">
+<img src="assets/DreamDockWhite.png#gh-dark-mode-only" alt="Dark mode logo" width="650">
 
 ## About
 
 ![Status](https://img.shields.io/badge/status-active-brightgreen)
-![Last Commit](https://img.shields.io/github/last-commit/Tomasz0720/TomaszBot)
-![Issues](https://img.shields.io/github/issues/Tomasz0720/TomaszBot)
+![Last Commit](https://img.shields.io/github/last-commit/Tomasz0720/DreamDock)
+![Issues](https://img.shields.io/github/issues/Tomasz0720/DreamDock)
 ![Python](https://img.shields.io/badge/Python-3.12.8-blue)
 
 ### Description
