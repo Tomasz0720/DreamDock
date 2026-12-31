@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")/.."; B=build/manual; rm -rf $B; mkdir -p $B/gen $B/cls
 S=app/src/main
-sed 's/<manifest /<manifest package="com.dreamdock" android:versionCode="9" android:versionName="2.7" /' $S/AndroidManifest.xml > $B/AndroidManifest.xml
+sed 's/<manifest /<manifest package="com.dreamdock" android:versionCode="10" android:versionName="2.7.1" /' $S/AndroidManifest.xml > $B/AndroidManifest.xml
 aapt package -f -m --min-sdk-version 26 --target-sdk-version 34 -M $B/AndroidManifest.xml -S $S/res -I "$ANDROID_JAR" -J $B/gen -F $B/raw.apk
 echo 'parcelable android.view.Surface; parcelable android.content.Intent; parcelable android.os.Bundle; parcelable android.os.ParcelFileDescriptor;' | tr ';' '\n' | sed 's/^ *//;/^$/d;s/$/;/' > $B/framework.aidl
 for f in $(find $S/aidl -name '*.aidl'); do aidl -p$B/framework.aidl -I$S/aidl -o$B/gen "$f"; done

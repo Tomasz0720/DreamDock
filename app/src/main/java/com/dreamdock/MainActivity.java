@@ -366,7 +366,7 @@ public final class MainActivity extends Activity implements HeadsetWatcher.Liste
         l.addView(text("If you see double in VR, move this a little and try again.", 14, SOFT, false));
         showGap();
         l.addView(gap(button("Copy display details", false, new Runnable() { @Override public void run() {
-            String s = Build.MODEL + ", Android " + Build.VERSION.RELEASE + ", DreamDock 2.7\n" + prefs.report() + "\n" + controller.status();
+            String s = Build.MODEL + ", Android " + Build.VERSION.RELEASE + ", DreamDock 2.7.1\n" + prefs.report() + "\n" + controller.status();
             ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("DreamDock", s));
             Toast.makeText(MainActivity.this, "Copied", Toast.LENGTH_SHORT).show();
         } }), 18));
