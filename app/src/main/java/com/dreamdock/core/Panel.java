@@ -15,7 +15,7 @@ abstract class Panel extends Node {
 
     final int w, h;                  // pixels
     boolean glass = true;
-    float natural;                   // width at normal distance, for bars attached to a window
+    float natural, naturalRadius;                   // width at normal distance, for bars attached to a window
     final List<Spot> spots = new ArrayList<>();
     Spot hot;                        // under the pointer
     Spot lit;                        // last one highlighted, still fading

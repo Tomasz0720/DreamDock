@@ -58,6 +58,7 @@ public final class VrActivity extends Activity implements GLSurfaceView.Renderer
     private Sounds sounds;
     private Recorder recorder;
     private Voice voice;
+    private Clip clip;
     private AudioManager audio;
     private boolean leftHanded, invertX, invertY;
 
@@ -102,6 +103,8 @@ public final class VrActivity extends Activity implements GLSurfaceView.Renderer
         sounds = new Sounds();
         recorder = new Recorder(this);
         voice = new Voice(this);
+        clip = new Clip(this);
+        clip.watch(true);
         library = new VideoLibrary();
         library.load(this);
         leftHanded = prefs.is(Prefs.LEFT);
@@ -152,6 +155,7 @@ public final class VrActivity extends Activity implements GLSurfaceView.Renderer
         Choreographer.getInstance().removeFrameCallback(beat);
         world.pad.clear();
         voice.stop();
+        clip.share();
         recorder.stop();                         // saved now, or as soon as VR draws again
         ((DisplayManager) getSystemService(DISPLAY_SERVICE)).unregisterDisplayListener(turned);
         main.removeCallbacks(removed);
@@ -168,6 +172,7 @@ public final class VrActivity extends Activity implements GLSurfaceView.Renderer
     @Override protected void onDestroy() {
         super.onDestroy();
         library.stop();
+        clip.watch(false);
         phone.stop();
         // The GL thread has stopped, so nothing else will close these.
         for (SurfaceContent c : open) if (!c.closed) {
@@ -480,13 +485,7 @@ public final class VrActivity extends Activity implements GLSurfaceView.Renderer
     @Override public boolean listening() { return voice.listening(); }
     @Override public String hearing() { return voice.partial(); }
     @Override public String heard() { return voice.text(); }
-    @Override public String clipboard() {
-        try {
-            android.content.ClipData c = ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
-            CharSequence s = c == null || c.getItemCount() == 0 ? null : c.getItemAt(0).coerceToText(this);
-            return s == null ? "" : s.toString();
-        } catch (RuntimeException e) { return ""; }
-    }
+    @Override public String clipboard() { return clip.newest(this); }
     @Override public void savePhoto(java.nio.ByteBuffer p, int w, int h) { recorder.photo(p, w, h); }
     @Override public void record(boolean on, boolean both) { if (on) { int[] s = stereo.outputSize(both); recorder.start(both, s[0], s[1]); } else recorder.stop(); }
     @Override public int recordingSeconds() { return recorder.seconds(); }

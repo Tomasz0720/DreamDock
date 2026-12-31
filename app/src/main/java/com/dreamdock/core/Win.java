@@ -70,8 +70,9 @@ final class Win {
 
     /** Same apparent size however far away the window is. */
     private void scale(Panel p) {
-        if (p.natural == 0) p.natural = p.width;
+        if (p.natural == 0) { p.natural = p.width; p.naturalRadius = p.radius; }
         p.width = p.natural*body.dist/2.1f; p.height = p.width*p.h/p.w;
+        p.radius = p.naturalRadius*body.dist/2.1f;
     }
 
     private void under(Panel p, float dy) {
