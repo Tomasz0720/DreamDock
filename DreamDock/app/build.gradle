@@ -1,0 +1,23 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.dreamdock'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.dreamdock'
+        minSdk 26
+        targetSdk 34
+        versionCode 9
+        versionName '2.7'
+    }
+    signingConfigs {
+        shared { storeFile rootProject.file('dreamdock.keystore'); storePassword 'dreamdock'; keyAlias 'dreamdock'; keyPassword 'dreamdock' }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.shared }
+        release { signingConfig signingConfigs.shared }
+    }
+    buildFeatures { aidl true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+    lint { abortOnError false }
+}
