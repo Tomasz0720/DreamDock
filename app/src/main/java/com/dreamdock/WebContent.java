@@ -36,6 +36,8 @@ import com.dreamdock.core.Spatial;
 import com.dreamdock.core.World;
 import java.util.ArrayList;
 import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /** A web page inside a window, drawn on a private virtual display. */
@@ -293,16 +295,45 @@ final class WebContent extends SurfaceContent implements Content.Web {
 
     @Override public boolean selecting() { return choosingNow || picked; }
 
-    /** The same shortcuts as on a computer, which work in every part of a page. */
+    /** Finds the focused element, also inside frames the page may look into, and passes it on with its window. */
+    private static final String FOCUSED = "(function g(w){var e=w.document.activeElement;while(e&&e.shadowRoot&&e.shadowRoot.activeElement)e=e.shadowRoot.activeElement;"
+            + "if(e&&e.tagName=='IFRAME')return g(e.contentWindow);return f(w,e);})(window)";
+    /** The selected text, or null when the page can't tell. */
+    private static final String SELECTED = "(function(){try{var f=function(w,e){if(e&&e.type=='password')return '';"
+            + "if(e&&/^(INPUT|TEXTAREA)$/.test(e.tagName)&&e.selectionEnd>e.selectionStart)return e.value.substring(e.selectionStart,e.selectionEnd);"
+            + "return String(w.getSelection())||null;};return " + FOCUSED + ";}catch(x){return null;}})()";
+    /** True when the text went in. */
+    private static final String INSERT = "(function(t){try{var f=function(w,e){return !!e&&w.document.execCommand('insertText',false,t);};return " + FOCUSED + ";}catch(x){return false;}})(";
+
     @Override public void edit(final int what) {
-        final int code = what == CUT ? KeyEvent.KEYCODE_X : what == COPY ? KeyEvent.KEYCODE_C : what == PASTE ? KeyEvent.KEYCODE_V : KeyEvent.KEYCODE_A;
         ui(new Runnable() { @Override public void run() {
-            long t = SystemClock.uptimeMillis();
-            int ctrl = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
-            for (int a = KeyEvent.ACTION_DOWN; a <= KeyEvent.ACTION_UP; a++) web.dispatchKeyEvent(new KeyEvent(t, t, a, code, 0, ctrl, KeyCharacterMap.VIRTUAL_KEYBOARD, 0));
-            if (what != ALL) main.postDelayed(new Runnable() { @Override public void run() { endChoosing(); } }, 250);
+            final String own = Clip.own();
+            if (what == ALL) shortcut(KeyEvent.KEYCODE_A);
+            else if (what == PASTE) {
+                if (own == null) { shortcut(KeyEvent.KEYCODE_V); endSoon(); }
+                else web.evaluateJavascript(INSERT + JSONObject.quote(own) + ")", new ValueCallback<String>() { @Override public void onReceiveValue(String r) {
+                    if (web == null) return;
+                    if (!"true".equals(r)) { new Clip(activity).share(); shortcut(KeyEvent.KEYCODE_V); }
+                    endSoon();
+                } });
+            } else web.evaluateJavascript(SELECTED, new ValueCallback<String>() { @Override public void onReceiveValue(String r) {
+                if (web == null) return;
+                String s = null;
+                try { JSONArray a = new JSONArray("[" + r + "]"); if (!a.isNull(0)) s = a.getString(0); } catch (JSONException ignored) { }
+                // Frames from other sites and pages that draw their own text still go through Android's clipboard.
+                if (s == null) shortcut(what == CUT ? KeyEvent.KEYCODE_X : KeyEvent.KEYCODE_C);
+                else if (!s.isEmpty()) { Clip.keep(s); if (what == CUT) press(KeyEvent.KEYCODE_DEL, 0); }
+                endSoon();
+            } });
         } });
     }
+    /** The same shortcuts as on a computer, which work in every part of a page. */
+    private void shortcut(int code) { press(code, KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON); }
+    private void press(int code, int with) {
+        long t = SystemClock.uptimeMillis();
+        for (int a = KeyEvent.ACTION_DOWN; a <= KeyEvent.ACTION_UP; a++) web.dispatchKeyEvent(new KeyEvent(t, t, a, code, 0, with, KeyCharacterMap.VIRTUAL_KEYBOARD, 0));
+    }
+    private void endSoon() { main.postDelayed(new Runnable() { @Override public void run() { endChoosing(); } }, 250); }
 
     // ------------------------------------------------------------ sound
 

@@ -30,6 +30,8 @@
 
 Without Shizuku, phone apps that also have a website open as that website.
 
+Text copied in VR stays inside DreamDock, so Android's copy pop-up doesn't appear on the phone. It moves to the phone's clipboard when you leave VR. A website's own copy button can still show the pop-up.
+
 ## Browser tabs
 
 The plus opens a tab, up to eight in a window. The clock shows tabs you closed and pages you visited, including tabs that were open when VR last ended. The list stays on the phone, and **Clear** empties it.

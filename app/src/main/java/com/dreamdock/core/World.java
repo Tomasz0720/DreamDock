@@ -7,7 +7,7 @@ import java.util.Random;
 
 /** Everything seen in VR: surroundings, home screen, dock, windows and the lantern game. GL thread only. */
 public final class World {
-    static final String VERSION = "2.8";
+    static final String VERSION = "2.8.1";
     private static final int MAX_WINDOWS = 5;
     private static final float GAME_SECONDS = 60;
     private static final float[] WHITE = {1, 1, 1, 1}, FULL = {0, 0, 1, 1};

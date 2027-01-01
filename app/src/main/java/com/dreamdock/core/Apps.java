@@ -416,7 +416,7 @@ final class Apps {
     static final class WebBar extends Panel {
         private final World world; private final Win win; private final Content.Web web;
         private String seen = "";
-        WebBar(World w, Win win, Content.Web c) { super(1200, 184, 1.39f); world = w; this.win = win; web = c; radius = .06f; }
+        WebBar(World w, Win win, Content.Web c) { super(1200, 184, 1.39f); world = w; this.win = win; web = c; radius = .042f; }
         void check() {
             StringBuilder b = new StringBuilder().append(web.tab()).append(web.isDesktop());
             for (String[] t : web.tabs()) b.append(t[0]).append(t[1]).append('|');
@@ -430,9 +430,9 @@ final class Apps {
         private void paintTabs(Paint2D p) {
             String[][] t = web.tabs();
             int n = Math.max(1, t.length), on = web.tab();
-            float room = 1200 - 28 - 176, tw = Math.min(300, room/n);
+            float room = 1200 - 12 - 176, tw = Math.min(300, room/n);
             for (int i = 0; i < t.length; i++) {
-                float x = 28 + i*tw;
+                float x = 12 + i*tw;       // keeps the same gap to the bar's rounded corner all round
                 area(100+i, x, 10, tw-8, 62, 26);
                 p.round(x, 10, tw-8, 62, 26, i == on ? FILL2 : 0x12FFFFFF);
                 boolean shut = n > 1 && (i == on || tw > 170);
